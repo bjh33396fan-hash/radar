@@ -105,8 +105,13 @@ const radar = {
   live: liveRows,
   recorded: recorded.length,
   setAside: setAside.reduce((a: Record<string, number>, r: any) => { a[r.reason] = (a[r.reason] || 0) + 1; return a; }, {}),
-  // the largest set-aside of each kind, by TVL: what a raw-TVL ranking would put on top
-  asideTop: [...setAside].sort((a: any, b: any) => b.tvl_usd - a.tvl_usd || a.slug.localeCompare(b.slug)).filter((r: any, i: number, s: any[]) => s.findIndex((x: any) => x.reason === r.reason) === i).slice(0, 4).map((r: any) => [r.name, r.reason.replace('category ', ''), r.tvl_usd]),
+  // the kit starter formula (TVL x 0.25 x growth x maturity) run on every row without a market cap,
+  // without our set-aside rules: how many of its top 20 are set aside or already token-recorded
+  starterTop: (() => {
+    const hf = cal.selection.hf(), onBoard = new Set(pre.map((p: any) => p.slug));
+    const top = [...pre, ...setAside, ...recorded].map((p: any) => [hf(p), p]).sort((a: any, b: any) => b[0] - a[0] || a[1].slug.localeCompare(b[1].slug)).slice(0, 20).map((x: any) => x[1]);
+    return { pool: pre.length + setAside.length + recorded.length, off: top.filter((p: any) => !onBoard.has(p.slug)).length, names: top.slice(0, 5).map((p: any) => p.name) };
+  })(),
   snap: Object.fromEntries(pre.map((p: any) => [p.slug, p])),
 };
 
